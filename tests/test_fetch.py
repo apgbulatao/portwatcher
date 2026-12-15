@@ -149,7 +149,12 @@ def test_bulk_csv_keeps_only_wanted_ports():
 
     class BulkSession:
         def get(self, url, **kwargs):
-            assert url == fetch.BULK_URLS[0]
+            if url == fetch.SEARCH_URL:
+                return FakeResponse({"results": [
+                    {"id": "wrong", "url": "https://x/arcgis/rest/services/Daily_Trade_Data/FeatureServer"},
+                    {"id": "abc123", "url": "https://x/ArcGIS/rest/services/Daily_Ports_Data/FeatureServer"},
+                ]})
+            assert url == fetch.BULK_URL_TEMPLATES[0].format(item="abc123")
             return FakeStream(csv_text)
 
     out = fetch.fetch_bulk(["port694", "port224"], session=BulkSession())

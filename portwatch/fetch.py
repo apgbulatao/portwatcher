@@ -33,12 +33,15 @@ RATE_LIMIT_RETRIES = 2
 
 # Fallback: the whole dataset as one CSV file from the PortWatch hub. It does not
 # count against the query quota, but it is large (all ports since 2019), so it is
-# streamed and only the rows for our ports are kept.
-BULK_ITEM_ID = "75619cb86e5f4beeb7dab9629d861acf"  # "Daily Port Activity Data and Trade Estimates"
-BULK_URLS = [
-    f"https://hub.arcgis.com/api/v3/datasets/{BULK_ITEM_ID}_0/downloads/data?format=csv&spatialRefId=4326&where=1%3D1",
-    f"https://portwatch.imf.org/api/download/v1/items/{BULK_ITEM_ID}/csv?layers=0",
-    f"https://hub.arcgis.com/api/download/v1/items/{BULK_ITEM_ID}/csv?layers=0&redirect=true",
+# streamed and only the rows for our ports are kept. The hub item id is looked up
+# from ArcGIS Online each run, because PortWatch has re-published items before.
+PORTWATCH_ORG_ID = "weJ1QsnbMYJlCHdG"
+SERVICE_NAME = "Daily_Ports_Data"
+SEARCH_URL = "https://www.arcgis.com/sharing/rest/search"
+BULK_URL_TEMPLATES = [
+    "https://portwatch.imf.org/api/download/v1/items/{item}/csv?layers=0",
+    "https://hub.arcgis.com/api/download/v1/items/{item}/csv?layers=0",
+    "https://hub.arcgis.com/api/v3/datasets/{item}_0/downloads/data?format=csv&spatialRefId=4326&where=1%3D1",
 ]
 PAUSE_BETWEEN_REQUESTS = 2  # seconds, to stay well inside the shared quota
 
@@ -155,10 +158,28 @@ def validate(df: pd.DataFrame, portid: str) -> None:
         raise ValidationError(f"{portid}: negative port calls")
 
 
+def find_bulk_item(session: requests.Session) -> str:
+    """Find the ArcGIS Online item id of PortWatch's Daily_Ports_Data feature service."""
+    params = {
+        "f": "json",
+        "q": f'orgid:{PORTWATCH_ORG_ID} AND type:"Feature Service" AND "{SERVICE_NAME}"',
+        "num": 50,
+    }
+    resp = session.get(SEARCH_URL, params=params, timeout=60)
+    resp.raise_for_status()
+    for item in resp.json().get("results", []):
+        url = (item.get("url") or "").rstrip("/")
+        if url.lower().endswith(f"/services/{SERVICE_NAME}/featureserver".lower()):
+            return item["id"]
+    raise RuntimeError(f"no public item found for {SERVICE_NAME} in ArcGIS Online search")
+
+
 def _open_bulk(session: requests.Session, max_wait: int) -> requests.Response:
     """Return a streaming response for the first bulk CSV address that works."""
     problems = []
-    for url in BULK_URLS:
+    item = find_bulk_item(session)
+    print(f"  PortWatch hub item for {SERVICE_NAME}: {item}", file=sys.stderr)
+    for url in (t.format(item=item) for t in BULK_URL_TEMPLATES):
         waited = 0
         while True:
             try:
