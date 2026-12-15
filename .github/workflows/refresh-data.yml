@@ -1,0 +1,59 @@
+name: Refresh PortWatch data
+
+# Downloads the latest PortWatch daily port calls, charts them and commits the
+# dated snapshot back to the branch it ran on.
+# The weekly schedule (Wednesday morning, Manila time) is added in plan step 8.
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "portwatch/**"
+      - "ports.json"
+      - "requirements.txt"
+      - ".github/workflows/refresh-data.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: refresh-data-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run tests
+        run: python -m pytest -q
+
+      - name: Download PortWatch data
+        run: python -m portwatch.fetch
+
+      - name: Draw charts
+        run: python -m portwatch.plot
+
+      - name: Flag unusual weeks and likely-closure days
+        run: python -m portwatch.flags
+
+      - name: Commit snapshot
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898333+github-actions[bot]@users.noreply.github.com"
+          git add data charts
+          if git diff --cached --quiet; then
+            echo "No data changes to commit."
+            exit 0
+          fi
+          git commit -m "Data refresh $(date -u +%Y-%m-%d)"
+          git push
