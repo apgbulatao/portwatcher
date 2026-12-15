@@ -19,6 +19,31 @@ Each download is saved twice: as a dated snapshot in `data/snapshots/<YYYY-MM-DD
 
 The **Refresh PortWatch data** GitHub Actions workflow runs the same steps, then commits the snapshot and charts back to the branch. It runs when the code changes, or by hand from the Actions tab. The weekly schedule comes in step 8.
 
+## Step 2: flag unusual weeks and likely-closure days
+
+```bash
+python -m portwatch.flags   # writes data/flags/ and charts/<portid>_flags.png
+```
+
+| Label | Rule |
+|---|---|
+| Unusually low / high week | The week's total calls fall outside the median ± 3 × MAD (median absolute deviation) of the previous 12 weeks. If the MAD is zero, the week shows "not enough variation". |
+| Likely closure | A day's calls are at or below 20% of the median daily calls over the previous 12 weeks. Only judged when that median is at least 5 calls a day; quieter days show "too quiet to judge". |
+
+Weeks are 7-day blocks ending on the weekday of the latest data date, so the newest week is always complete.
+
+The plan started at 2 × MAD. On 2019 to 2026 data that flagged about 15 weeks a year per port, three times the evaluation plan's ceiling of about 5, so the default is 3 × MAD (about 7 to 9 a year). Step 4's backtest tunes this further. Results on the 15 Dec 2026 snapshot:
+
+| Port | Unusual weeks per year | Likely-closure days, 2019 to 2026 | Known events caught (weekly flag within 3 weeks) |
+|---|---|---|---|
+| Manila | 8.5 | 3 (1 Nov 2020 Goni, 29 Oct 2022 Nalgae, 24 Oct 2024 Trami) | 2020 lockdown, Goni 2020, Rai 2021 |
+| Cebu | 7.9 | 33 | Rai 2021, Fung-wong 2025 |
+| Batangas City | 8.7 | 36 | Goni 2020 (high), Fung-wong 2025 |
+| Davao | 7.0 | 49 | 2020 lockdown, Goni 2020, Fung-wong 2025 |
+| Subic Bay | 6.6 | 0 (too quiet to judge) | Kammuri 2019 |
+
+Early-January holiday dips still show as unusually low weeks; marking holidays comes with the weather reasons and backtest.
+
 ## Data and credit
 
 Source: International Monetary Fund, [PortWatch](https://portwatch.imf.org). Port calls are estimates derived from satellite ship signals (AIS), and the data here have been transformed (filtered to five ports and re-formatted). Used for non-commercial purposes under the [IMF terms](https://www.imf.org/en/about/copyright-and-terms).

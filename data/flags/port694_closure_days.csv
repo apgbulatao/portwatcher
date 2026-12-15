@@ -1,0 +1,4 @@
+date,calls,baseline_median,threshold,status,flagged
+2020-11-01,5,36.0,7.2,likely closure,True
+2022-10-29,4,22.0,4.4,likely closure,True
+2024-10-24,4,23.0,4.6,likely closure,True

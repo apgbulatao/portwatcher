@@ -43,6 +43,9 @@ jobs:
       - name: Draw charts
         run: python -m portwatch.plot
 
+      - name: Flag unusual weeks and likely-closure days
+        run: python -m portwatch.flags
+
       - name: Commit snapshot
         run: |
           git config user.name "github-actions[bot]"
