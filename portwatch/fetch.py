@@ -158,27 +158,28 @@ def validate(df: pd.DataFrame, portid: str) -> None:
         raise ValidationError(f"{portid}: negative port calls")
 
 
-def find_bulk_item(session: requests.Session) -> str:
-    """Find the ArcGIS Online item id of PortWatch's Daily_Ports_Data feature service."""
+def find_bulk_item(session: requests.Session, service_name: str = SERVICE_NAME) -> str:
+    """Find the ArcGIS Online item id of a PortWatch feature service, e.g. Daily_Ports_Data."""
     params = {
         "f": "json",
-        "q": f'orgid:{PORTWATCH_ORG_ID} AND type:"Feature Service" AND "{SERVICE_NAME}"',
+        "q": f'orgid:{PORTWATCH_ORG_ID} AND type:"Feature Service" AND "{service_name}"',
         "num": 50,
     }
     resp = session.get(SEARCH_URL, params=params, timeout=60)
     resp.raise_for_status()
     for item in resp.json().get("results", []):
         url = (item.get("url") or "").rstrip("/")
-        if url.lower().endswith(f"/services/{SERVICE_NAME}/featureserver".lower()):
+        if url.lower().endswith(f"/services/{service_name}/featureserver".lower()):
             return item["id"]
-    raise RuntimeError(f"no public item found for {SERVICE_NAME} in ArcGIS Online search")
+    raise RuntimeError(f"no public item found for {service_name} in ArcGIS Online search")
 
 
-def _open_bulk(session: requests.Session, max_wait: int) -> requests.Response:
+def open_bulk(session: requests.Session, max_wait: int = 900,
+              service_name: str = SERVICE_NAME) -> requests.Response:
     """Return a streaming response for the first bulk CSV address that works."""
     problems = []
-    item = find_bulk_item(session)
-    print(f"  PortWatch hub item for {SERVICE_NAME}: {item}", file=sys.stderr)
+    item = find_bulk_item(session, service_name)
+    print(f"  PortWatch hub item for {service_name}: {item}", file=sys.stderr)
     for url in (t.format(item=item) for t in BULK_URL_TEMPLATES):
         waited = 0
         while True:
@@ -210,7 +211,7 @@ def fetch_bulk(portids: list[str], session: requests.Session | None = None,
     session = session or requests.Session()
     wanted = set(portids)
     rows: dict[str, list[dict]] = {p: [] for p in portids}
-    resp = _open_bulk(session, max_wait)
+    resp = open_bulk(session, max_wait)
 
     lines = (line.decode("utf-8-sig") for line in resp.iter_lines() if line)
     reader = csv.DictReader(lines)

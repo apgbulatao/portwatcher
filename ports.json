@@ -1,7 +1,7 @@
 [
-  {"portid": "port694", "name": "Manila"},
-  {"portid": "port224", "name": "Cebu"},
-  {"portid": "port125", "name": "Batangas City"},
-  {"portid": "port281", "name": "Davao"},
-  {"portid": "port1232", "name": "Subic Bay"}
+  {"portid": "port694", "name": "Manila", "lat": 14.585, "lon": 120.965},
+  {"portid": "port224", "name": "Cebu", "lat": 10.300, "lon": 123.905},
+  {"portid": "port125", "name": "Batangas City", "lat": 13.755, "lon": 121.045},
+  {"portid": "port281", "name": "Davao", "lat": 7.120, "lon": 125.660},
+  {"portid": "port1232", "name": "Subic Bay", "lat": 14.810, "lon": 120.280}
 ]

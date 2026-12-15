@@ -40,6 +40,9 @@ jobs:
       - name: Download PortWatch data
         run: python -m portwatch.fetch
 
+      - name: Download weather and event context
+        run: python -m portwatch.context
+
       - name: Draw charts
         run: python -m portwatch.plot
 
