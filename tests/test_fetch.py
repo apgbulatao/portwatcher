@@ -11,6 +11,14 @@ DAY_MS = 86_400_000
 START_MS = 1_546_300_800_000  # 2019-01-01 00:00 UTC
 
 
+@pytest.fixture(autouse=True)
+def no_waiting(monkeypatch):
+    """Skip the real pauses between requests."""
+    sleeps = []
+    monkeypatch.setattr(fetch.time, "sleep", sleeps.append)
+    return sleeps
+
+
 def make_rows(n, portid="port694"):
     return [
         {"date": START_MS + i * DAY_MS, "portid": portid, "portname": "Manila",
@@ -22,6 +30,8 @@ def make_rows(n, portid="port694"):
 class FakeResponse:
     def __init__(self, payload):
         self.payload = payload
+
+    status_code = 200
 
     def raise_for_status(self):
         pass
@@ -86,3 +96,17 @@ def test_save_snapshot_writes_dated_and_latest(tmp_path, monkeypatch):
     saved = pd.read_csv(tmp_path / "latest" / "port694.csv")
     assert saved["date"].iloc[0] == "2019-01-01"
     assert list(saved.columns) == fetch.FIELDS
+
+
+def test_waits_and_retries_when_rate_limited(no_waiting):
+
+    class LimitedOnce(FakeSession):
+        def get(self, url, params, timeout):
+            if not self.calls:
+                self.calls.append(params)
+                return FakeResponse({"error": {"code": 429, "message": "Too many requests."}})
+            return super().get(url, params, timeout)
+
+    df = fetch.fetch_port("port694", session=LimitedOnce(make_rows(10)))
+    assert len(df) == 10
+    assert fetch.RATE_LIMIT_WAIT in no_waiting

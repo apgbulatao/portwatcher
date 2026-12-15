@@ -27,10 +27,16 @@ ENDPOINT = (
 FIELDS = ["date", "portid", "portname", "country", "portcalls"]
 PAGE_SIZE = 1000
 START_DATE = "2019-01-01"
+RATE_LIMIT_WAIT = 65  # seconds; the server asks for 60
+PAUSE_BETWEEN_REQUESTS = 2  # seconds, to stay well inside the shared quota
 
 ROOT = Path(__file__).resolve().parent.parent
 PORTS_FILE = ROOT / "ports.json"
 DATA_DIR = ROOT / "data"
+
+
+class RateLimited(Exception):
+    """The server's per-minute request quota is used up."""
 
 
 class ValidationError(Exception):
@@ -41,17 +47,30 @@ def load_ports() -> list[dict]:
     return json.loads(PORTS_FILE.read_text())
 
 
-def _get_json(params: dict, session: requests.Session, retries: int = 4) -> dict:
-    """GET the endpoint, retrying network errors and ArcGIS error payloads with backoff."""
+def _get_json(params: dict, session: requests.Session, retries: int = 6) -> dict:
+    """GET the endpoint, retrying errors with backoff.
+
+    The PortWatch server has a shared per-minute quota and answers 429 ("Too many
+    requests. Retry after 60 sec.") when it is used up, so a 429 waits a full minute.
+    """
     last_error: Exception | None = None
     for attempt in range(retries):
         try:
             resp = session.get(ENDPOINT, params=params, timeout=60)
+            if resp.status_code == 429:
+                raise RateLimited(f"HTTP 429: {resp.text[:200]}")
             resp.raise_for_status()
             payload = resp.json()
-            if "error" in payload:
-                raise RuntimeError(f"ArcGIS error: {payload['error']}")
+            error = payload.get("error")
+            if error:
+                if error.get("code") == 429:
+                    raise RateLimited(str(error.get("details") or error.get("message")))
+                raise RuntimeError(f"ArcGIS error: {error}")
             return payload
+        except RateLimited as exc:
+            last_error = exc
+            print(f"  rate limited, waiting {RATE_LIMIT_WAIT}s ({exc})", file=sys.stderr)
+            time.sleep(RATE_LIMIT_WAIT)
         except (requests.RequestException, ValueError, RuntimeError) as exc:
             last_error = exc
             time.sleep(2 ** attempt)
@@ -79,6 +98,7 @@ def fetch_port(portid: str, session: requests.Session | None = None) -> pd.DataF
         if not payload.get("exceededTransferLimit") or not features:
             break
         offset += len(features)
+        time.sleep(PAUSE_BETWEEN_REQUESTS)
     return to_frame(rows, portid)
 
 
@@ -151,6 +171,7 @@ def main(argv: list[str] | None = None) -> int:
         except Exception as exc:  # keep going so one bad port doesn't block the rest
             failures += 1
             print(f"{port['name']}: FAILED ({exc})", file=sys.stderr)
+        time.sleep(PAUSE_BETWEEN_REQUESTS)
     return 1 if failures else 0
 
 
