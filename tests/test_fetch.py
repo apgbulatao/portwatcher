@@ -126,6 +126,7 @@ def test_gives_up_after_repeated_rate_limits():
 
 class FakeStream:
     headers = {"Content-Type": "text/csv"}
+    status_code = 200
 
     def __init__(self, text):
         self.text = text
@@ -148,7 +149,7 @@ def test_bulk_csv_keeps_only_wanted_ports():
 
     class BulkSession:
         def get(self, url, **kwargs):
-            assert url == fetch.BULK_URL
+            assert url == fetch.BULK_URLS[0]
             return FakeStream(csv_text)
 
     out = fetch.fetch_bulk(["port694", "port224"], session=BulkSession())

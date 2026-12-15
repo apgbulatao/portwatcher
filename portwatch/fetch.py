@@ -35,7 +35,11 @@ RATE_LIMIT_RETRIES = 2
 # count against the query quota, but it is large (all ports since 2019), so it is
 # streamed and only the rows for our ports are kept.
 BULK_ITEM_ID = "75619cb86e5f4beeb7dab9629d861acf"  # "Daily Port Activity Data and Trade Estimates"
-BULK_URL = f"https://portwatch.imf.org/api/download/v1/items/{BULK_ITEM_ID}/csv?layers=0"
+BULK_URLS = [
+    f"https://hub.arcgis.com/api/v3/datasets/{BULK_ITEM_ID}_0/downloads/data?format=csv&spatialRefId=4326&where=1%3D1",
+    f"https://portwatch.imf.org/api/download/v1/items/{BULK_ITEM_ID}/csv?layers=0",
+    f"https://hub.arcgis.com/api/download/v1/items/{BULK_ITEM_ID}/csv?layers=0&redirect=true",
+]
 PAUSE_BETWEEN_REQUESTS = 2  # seconds, to stay well inside the shared quota
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -151,25 +155,41 @@ def validate(df: pd.DataFrame, portid: str) -> None:
         raise ValidationError(f"{portid}: negative port calls")
 
 
+def _open_bulk(session: requests.Session, max_wait: int) -> requests.Response:
+    """Return a streaming response for the first bulk CSV address that works."""
+    problems = []
+    for url in BULK_URLS:
+        waited = 0
+        while True:
+            try:
+                resp = session.get(url, stream=True, timeout=300, allow_redirects=True)
+            except requests.RequestException as exc:
+                problems.append(f"{url}: {exc}")
+                break
+            if resp.status_code >= 400:
+                problems.append(f"{url}: HTTP {resp.status_code} {resp.text[:300]!r}")
+                break
+            if "json" not in resp.headers.get("Content-Type", ""):
+                print(f"  bulk CSV from {url}", file=sys.stderr)
+                return resp
+            # The hub may answer with a status while it prepares the file.
+            status = resp.json()
+            if waited >= max_wait:
+                problems.append(f"{url}: not ready after {max_wait}s: {str(status)[:300]}")
+                break
+            print(f"  bulk file not ready yet ({str(status)[:200]}), waiting 30s", file=sys.stderr)
+            time.sleep(30)
+            waited += 30
+    raise RuntimeError("no bulk CSV address worked: " + " | ".join(problems))
+
+
 def fetch_bulk(portids: list[str], session: requests.Session | None = None,
                max_wait: int = 900) -> dict[str, pd.DataFrame]:
     """Download the full PortWatch CSV once and keep only the rows for `portids`."""
     session = session or requests.Session()
     wanted = set(portids)
     rows: dict[str, list[dict]] = {p: [] for p in portids}
-    waited = 0
-    while True:
-        resp = session.get(BULK_URL, stream=True, timeout=300, allow_redirects=True)
-        resp.raise_for_status()
-        if "json" not in resp.headers.get("Content-Type", ""):
-            break
-        # The hub sometimes answers with a status while it prepares the file.
-        status = resp.json()
-        if waited >= max_wait:
-            raise RuntimeError(f"Bulk download not ready after {max_wait}s: {status}")
-        print(f"  bulk file not ready yet ({status.get('status', status)}), waiting 30s", file=sys.stderr)
-        time.sleep(30)
-        waited += 30
+    resp = _open_bulk(session, max_wait)
 
     lines = (line.decode("utf-8-sig") for line in resp.iter_lines() if line)
     reader = csv.DictReader(lines)
