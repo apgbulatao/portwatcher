@@ -110,3 +110,49 @@ def test_waits_and_retries_when_rate_limited(no_waiting):
     df = fetch.fetch_port("port694", session=LimitedOnce(make_rows(10)))
     assert len(df) == 10
     assert fetch.RATE_LIMIT_WAIT in no_waiting
+
+
+def test_gives_up_after_repeated_rate_limits():
+    class AlwaysLimited(FakeSession):
+        def get(self, url, params, timeout):
+            self.calls.append(params)
+            return FakeResponse({"error": {"code": 429, "message": "Too many requests."}})
+
+    session = AlwaysLimited([])
+    with pytest.raises(fetch.RateLimited):
+        fetch.fetch_port("port694", session=session)
+    assert len(session.calls) == fetch.RATE_LIMIT_RETRIES + 1
+
+
+class FakeStream:
+    headers = {"Content-Type": "text/csv"}
+
+    def __init__(self, text):
+        self.text = text
+
+    def raise_for_status(self):
+        pass
+
+    def iter_lines(self):
+        return iter(self.text.encode().splitlines())
+
+
+def test_bulk_csv_keeps_only_wanted_ports():
+    csv_text = (
+        "﻿date,year,portid,portname,country,ISO3,portcalls,import\n"
+        "2019/01/01 00:00:00+00,2019,port694,Manila,Philippines,PHL,25,1.5\n"
+        "2019/01/02 00:00:00+00,2019,port694,Manila,Philippines,PHL,22,1.1\n"
+        "2019/01/01 00:00:00+00,2019,port1,Elsewhere,Nowhere,XXX,9,0.1\n"
+        "2019/01/01 00:00:00+00,2019,port224,Cebu,Philippines,PHL,12,0.3\n"
+    )
+
+    class BulkSession:
+        def get(self, url, **kwargs):
+            assert url == fetch.BULK_URL
+            return FakeStream(csv_text)
+
+    out = fetch.fetch_bulk(["port694", "port224"], session=BulkSession())
+    assert sorted(out) == ["port224", "port694"]
+    assert out["port694"]["portcalls"].tolist() == [25, 22]
+    assert out["port694"]["date"].iloc[1] == pd.Timestamp("2019-01-02")
+    assert list(out["port224"].columns) == fetch.FIELDS

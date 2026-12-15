@@ -11,6 +11,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import csv
 import datetime as dt
 import json
 import sys
@@ -28,6 +29,13 @@ FIELDS = ["date", "portid", "portname", "country", "portcalls"]
 PAGE_SIZE = 1000
 START_DATE = "2019-01-01"
 RATE_LIMIT_WAIT = 65  # seconds; the server asks for 60
+RATE_LIMIT_RETRIES = 2
+
+# Fallback: the whole dataset as one CSV file from the PortWatch hub. It does not
+# count against the query quota, but it is large (all ports since 2019), so it is
+# streamed and only the rows for our ports are kept.
+BULK_ITEM_ID = "75619cb86e5f4beeb7dab9629d861acf"  # "Daily Port Activity Data and Trade Estimates"
+BULK_URL = f"https://portwatch.imf.org/api/download/v1/items/{BULK_ITEM_ID}/csv?layers=0"
 PAUSE_BETWEEN_REQUESTS = 2  # seconds, to stay well inside the shared quota
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -47,14 +55,18 @@ def load_ports() -> list[dict]:
     return json.loads(PORTS_FILE.read_text())
 
 
-def _get_json(params: dict, session: requests.Session, retries: int = 6) -> dict:
-    """GET the endpoint, retrying errors with backoff.
+def _get_json(params: dict, session: requests.Session, retries: int = 4) -> dict:
+    """GET the query endpoint, retrying network errors with backoff.
 
-    The PortWatch server has a shared per-minute quota and answers 429 ("Too many
-    requests. Retry after 60 sec.") when it is used up, so a 429 waits a full minute.
+    The query service shares a per-minute quota across all its users and answers 429
+    ("Too many requests. Retry after 60 sec.") when it is used up. A 429 waits a
+    minute and tries again, but only RATE_LIMIT_RETRIES times, then raises
+    RateLimited so the caller can switch to the bulk CSV download.
     """
     last_error: Exception | None = None
-    for attempt in range(retries):
+    rate_limited = 0
+    attempt = 0
+    while attempt < retries:
         try:
             resp = session.get(ENDPOINT, params=params, timeout=60)
             if resp.status_code == 429:
@@ -68,11 +80,14 @@ def _get_json(params: dict, session: requests.Session, retries: int = 6) -> dict
                 raise RuntimeError(f"ArcGIS error: {error}")
             return payload
         except RateLimited as exc:
-            last_error = exc
+            rate_limited += 1
+            if rate_limited > RATE_LIMIT_RETRIES:
+                raise
             print(f"  rate limited, waiting {RATE_LIMIT_WAIT}s ({exc})", file=sys.stderr)
             time.sleep(RATE_LIMIT_WAIT)
         except (requests.RequestException, ValueError, RuntimeError) as exc:
             last_error = exc
+            attempt += 1
             time.sleep(2 ** attempt)
     raise RuntimeError(f"Request failed after {retries} attempts: {last_error}")
 
@@ -110,9 +125,9 @@ def to_frame(rows: list[dict], portid: str) -> pd.DataFrame:
     if pd.api.types.is_numeric_dtype(df["date"]):
         df["date"] = pd.to_datetime(df["date"], unit="ms", utc=True).dt.tz_localize(None)
     else:
-        df["date"] = pd.to_datetime(df["date"])
+        df["date"] = pd.to_datetime(df["date"], utc=True, format="mixed").dt.tz_localize(None)
     df["date"] = df["date"].dt.normalize()
-    df["portcalls"] = df["portcalls"].astype(int)
+    df["portcalls"] = pd.to_numeric(df["portcalls"]).astype(int)
     df = df[FIELDS]
     df = df[df["date"] >= pd.Timestamp(START_DATE)].sort_values("date").reset_index(drop=True)
     if df["date"].duplicated().any():
@@ -134,6 +149,38 @@ def validate(df: pd.DataFrame, portid: str) -> None:
         raise ValidationError(f"{portid}: unexpected port ids {sorted(set(df['portid']))}")
     if (pd.to_numeric(df["portcalls"], errors="coerce") < 0).any():
         raise ValidationError(f"{portid}: negative port calls")
+
+
+def fetch_bulk(portids: list[str], session: requests.Session | None = None,
+               max_wait: int = 900) -> dict[str, pd.DataFrame]:
+    """Download the full PortWatch CSV once and keep only the rows for `portids`."""
+    session = session or requests.Session()
+    wanted = set(portids)
+    rows: dict[str, list[dict]] = {p: [] for p in portids}
+    waited = 0
+    while True:
+        resp = session.get(BULK_URL, stream=True, timeout=300, allow_redirects=True)
+        resp.raise_for_status()
+        if "json" not in resp.headers.get("Content-Type", ""):
+            break
+        # The hub sometimes answers with a status while it prepares the file.
+        status = resp.json()
+        if waited >= max_wait:
+            raise RuntimeError(f"Bulk download not ready after {max_wait}s: {status}")
+        print(f"  bulk file not ready yet ({status.get('status', status)}), waiting 30s", file=sys.stderr)
+        time.sleep(30)
+        waited += 30
+
+    lines = (line.decode("utf-8-sig") for line in resp.iter_lines() if line)
+    reader = csv.DictReader(lines)
+    total = 0
+    for record in reader:
+        total += 1
+        pid = record.get("portid")
+        if pid in wanted:
+            rows[pid].append({f: record.get(f) for f in FIELDS})
+    print(f"  bulk CSV: read {total:,} rows", file=sys.stderr)
+    return {pid: to_frame(r, pid) for pid, r in rows.items()}
 
 
 def save_snapshot(df: pd.DataFrame, portid: str, pulled_on: dt.date) -> Path:
@@ -159,21 +206,40 @@ def main(argv: list[str] | None = None) -> int:
         ports = [p for p in ports if p["portid"] == args.port] or [{"portid": args.port, "name": args.port}]
 
     pulled_on = dt.datetime.now(dt.timezone.utc).date()
-    failures = 0
+    results: dict[str, pd.DataFrame] = {}
+    errors: dict[str, str] = {}
+    use_bulk = False
     for port in ports:
         try:
-            df = fetch_port(port["portid"])
-            path = save_snapshot(df, port["portid"], pulled_on)
+            results[port["portid"]] = fetch_port(port["portid"])
+        except RateLimited:
+            print("Query service is over its shared quota; switching to the bulk CSV download.", file=sys.stderr)
+            use_bulk = True
+            break
+        except Exception as exc:  # keep going so one bad port doesn't block the rest
+            errors[port["portid"]] = str(exc)
+        time.sleep(PAUSE_BETWEEN_REQUESTS)
+
+    if use_bulk:
+        remaining = [p["portid"] for p in ports if p["portid"] not in results]
+        try:
+            results.update(fetch_bulk(remaining))
+        except Exception as exc:
+            for pid in remaining:
+                errors[pid] = f"bulk download failed: {exc}"
+
+    for port in ports:
+        pid = port["portid"]
+        if pid in results:
+            df = results[pid]
+            path = save_snapshot(df, pid, pulled_on)
             print(
                 f"{port['name']}: {len(df)} days, {df['date'].min().date()} to "
                 f"{df['date'].max().date()} -> {path.relative_to(ROOT)}"
             )
-        except Exception as exc:  # keep going so one bad port doesn't block the rest
-            failures += 1
-            print(f"{port['name']}: FAILED ({exc})", file=sys.stderr)
-        time.sleep(PAUSE_BETWEEN_REQUESTS)
-    return 1 if failures else 0
-
+        else:
+            print(f"{port['name']}: FAILED ({errors.get(pid, 'unknown error')})", file=sys.stderr)
+    return 0 if len(results) == len(ports) else 1
 
 if __name__ == "__main__":
     sys.exit(main())

@@ -13,6 +13,8 @@ python -m portwatch.plot    # draws charts/<portid>_daily_calls.png
 python -m pytest -q         # offline tests
 ```
 
+If the live query service is over its shared per-minute limit (it often is), the script waits a minute twice, then downloads PortWatch's full CSV file once instead and keeps only the five ports.
+
 Each download is saved twice: as a dated snapshot in `data/snapshots/<YYYY-MM-DD>/<portid>.csv` (kept, so later revisions to PortWatch's preliminary numbers can be measured) and as `data/latest/<portid>.csv`. A download that is empty, has missing fields, the wrong port or duplicate dates is rejected and not saved.
 
 The **Refresh PortWatch data** GitHub Actions workflow runs the same steps, then commits the snapshot and charts back to the branch. It runs when the code changes, or by hand from the Actions tab. The weekly schedule comes in step 8.
