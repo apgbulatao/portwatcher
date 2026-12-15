@@ -44,6 +44,36 @@ The plan started at 2 × MAD. On 2019 to 2026 data that flagged about 15 weeks a
 
 Early-January holiday dips still show as unusually low weeks; marking holidays comes with the weather reasons and backtest.
 
+## Step 3: weather reasons
+
+```bash
+python -m portwatch.context   # downloads events, storm tracks and gusts to data/context/
+python -m portwatch.flags     # flags now carry a reason where the evidence supports one
+```
+
+A flagged week or likely-closure day is **weather-linked** when, during that period or the day before, at least one of these holds:
+
+| Evidence | Source | Starting threshold |
+|---|---|---|
+| A disruption event lists the port as affected | PortWatch disruptions database (orange and red alerts) | Any overlap |
+| A tropical cyclone track passes nearby | IBTrACS v04r01, Western Pacific | Within 300 km of the port |
+| Strong wind at the port | Open-Meteo daily maximum wind gust | 65 km/h or more (about the 97th to 99th percentile at these ports) |
+
+The reason is written out in plain words, for example "PortWatch alert: RAI-21 (red alert); storm within 300 km: Rai (39 km); wind gusts up to 189 km/h". Flags without such evidence get no reason: the page will still say "unusual", never "disrupted".
+
+Check against the plan's named storms (15 Dec 2026 snapshot):
+
+| Storm | Port | Flag | Reason found |
+|---|---|---|---|
+| Kammuri, Dec 2019 | Subic Bay | Unusually low week ending 6 Dec 2019 (0 calls) | PortWatch red alert, track 162 km away, gusts 92 km/h |
+| Goni, Nov 2020 | Manila | Likely closure, 1 Nov 2020 (5 calls) | PortWatch red alert, track 59 km away, gusts 88 km/h |
+| Goni, Nov 2020 | Batangas City | Likely closure, 1 Nov 2020; unusually high week after (ships sheltering) | PortWatch red alert, track 42 km away, gusts 105 km/h |
+| Rai, Dec 2021 | Cebu | Unusually low weeks ending 17 and 24 Dec 2021; closure days 16, 17 and 22 Dec | PortWatch red alert, track 39 km away, gusts 189 km/h |
+
+Manila's other two closure days are also weather-linked: Nalgae (29 Oct 2022, 15 km) and Trami (24 Oct 2024, gusts 83 km/h). At the smaller ports most closure days still have no weather reason, which step 4's backtest will look at.
+
 ## Data and credit
 
 Source: International Monetary Fund, [PortWatch](https://portwatch.imf.org). Port calls are estimates derived from satellite ship signals (AIS), and the data here have been transformed (filtered to five ports and re-formatted). Used for non-commercial purposes under the [IMF terms](https://www.imf.org/en/about/copyright-and-terms).
+
+Storm tracks: Knapp et al., International Best Track Archive for Climate Stewardship (IBTrACS) v04r01, NOAA National Centers for Environmental Information (public domain). Weather: [Open-Meteo.com](https://open-meteo.com/) historical weather API, CC BY 4.0.

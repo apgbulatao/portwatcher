@@ -32,6 +32,7 @@ import pandas as pd  # noqa: E402
 
 from portwatch.fetch import DATA_DIR, ROOT, load_ports  # noqa: E402
 from portwatch.plot import CHART_DIR, CREDIT  # noqa: E402
+from portwatch import reasons  # noqa: E402
 
 BASELINE_WEEKS = 12
 MAD_MULTIPLIER = 3.0  # plan started at 2; 2 gave ~15 unusual weeks a year per port on 2019-2026 data
@@ -111,6 +112,8 @@ def summarise(portid: str, name: str, weeks: pd.DataFrame, days: pd.DataFrame) -
         "no_variation_weeks": int((weeks["status"] == "not enough variation").sum()),
         "closure_days": int(days["flagged"].sum()),
         "days_too_quiet": int((days["status"] == "too quiet to judge").sum()),
+        "weather_linked_weeks": int(weeks.get("weather_linked", pd.Series(False, index=weeks.index))[weeks["flagged"]].sum()),
+        "weather_linked_closure_days": int(days.get("weather_linked", pd.Series(False, index=days.index))[days["flagged"]].sum()),
         "latest_week_ending": weeks.index.max().date().isoformat(),
         "latest_week_status": weeks["status"].iloc[-1],
     }
@@ -125,6 +128,10 @@ def plot_flags(portid: str, name: str, weeks: pd.DataFrame, days: pd.DataFrame) 
     high = weeks[weeks["status"] == "unusually high"]
     ax.scatter(low.index, low["calls"], color="#c0392b", s=22, zorder=3, label=f"Unusually low week ({len(low)})")
     ax.scatter(high.index, high["calls"], color="#e67e22", s=22, zorder=3, label=f"Unusually high week ({len(high)})")
+    if "weather_linked" in weeks:
+        wl = weeks[weeks["flagged"] & weeks["weather_linked"]]
+        ax.scatter(wl.index, wl["calls"], facecolors="none", edgecolors="#111111", s=70, linewidths=1.2,
+                   zorder=4, label=f"Weather-linked ({len(wl)})")
     closures = days[days["flagged"]]
     if len(closures):
         ymax = ax.get_ylim()[1]
@@ -146,10 +153,14 @@ def plot_flags(portid: str, name: str, weeks: pd.DataFrame, days: pd.DataFrame) 
     return out
 
 
-def run_port(portid: str, name: str) -> dict:
+def run_port(port: dict, ctx: reasons.Context | None = None) -> dict:
+    portid, name = port["portid"], port["name"]
     daily = load_daily(portid)
     weeks = flag_weeks(weekly_totals(daily))
     days = flag_closure_days(daily)
+    if ctx is not None:
+        weeks = reasons.attach_week_reasons(port, weeks, ctx)
+        days = reasons.attach_day_reasons(port, days, ctx)
     FLAG_DIR.mkdir(parents=True, exist_ok=True)
     weeks.round(2).to_csv(FLAG_DIR / f"{portid}_weekly.csv", date_format="%Y-%m-%d")
     days[days["flagged"]].round(2).to_csv(FLAG_DIR / f"{portid}_closure_days.csv", date_format="%Y-%m-%d")
@@ -164,12 +175,15 @@ def main(argv: list[str] | None = None) -> int:
     ports = load_ports()
     if args.port:
         ports = [p for p in ports if p["portid"] == args.port]
+    ctx = reasons.load_context()
+    if ctx is None:
+        print("No context data yet (run python -m portwatch.context); flags will have no reasons.", file=sys.stderr)
     rows = []
     for port in ports:
         if not (DATA_DIR / "latest" / f"{port['portid']}.csv").exists():
             print(f"{port['name']}: no data yet, skipped", file=sys.stderr)
             continue
-        rows.append(run_port(port["portid"], port["name"]))
+        rows.append(run_port(port, ctx))
     if rows:
         summary = pd.DataFrame(rows)
         FLAG_DIR.mkdir(parents=True, exist_ok=True)

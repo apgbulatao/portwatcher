@@ -16,7 +16,6 @@ Usage:
 
 from __future__ import annotations
 
-import csv
 import datetime as dt
 import io
 import sys
@@ -44,14 +43,15 @@ WEATHER_VARS = ["wind_gusts_10m_max", "wind_speed_10m_max", "precipitation_sum"]
 
 
 def download_disruptions(session: requests.Session) -> pd.DataFrame:
-    ports = load_ports()
-    needles = {"philippines", "phl"} | {p["portid"].lower() for p in ports} | {p["name"].lower() for p in ports}
+    """Keep events in the Philippines or that list one of our ports as affected."""
+    our_ports = {p["portid"] for p in load_ports()}
     resp = open_bulk(session, service_name=DISRUPTIONS_SERVICE)
-    text = resp.content.decode("utf-8-sig")
-    reader = csv.DictReader(io.StringIO(text))
-    rows = [r for r in reader if any(n in " ".join(str(v) for v in r.values()).lower() for n in needles)]
-    df = pd.DataFrame(rows)
-    print(f"disruptions: {len(df)} events mention the Philippines or our ports; columns: {list(df.columns)}")
+    df = pd.read_csv(io.StringIO(resp.content.decode("utf-8-sig")), dtype=str)
+    listed = df["affectedports"].fillna("").map(
+        lambda s: bool(our_ports & {t.strip() for t in s.split(";")}))
+    in_country = df["country"].fillna("").str.contains("Philippines", case=False)
+    df = df[listed | in_country].reset_index(drop=True)
+    print(f"disruptions: {len(df)} events in the Philippines or listing our ports")
     return df
 
 
