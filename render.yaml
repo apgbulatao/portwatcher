@@ -1,0 +1,13 @@
+# Render Blueprint: the Port Disruption Monitor API (and page) on Render's free plan.
+# In Render: New > Blueprint > pick this repository. Render rebuilds the container
+# whenever main changes, including the weekly data commit, so the API stays current.
+services:
+  - type: web
+    name: portwatcher-api
+    runtime: docker
+    plan: free
+    region: singapore
+    branch: main
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    autoDeploy: true

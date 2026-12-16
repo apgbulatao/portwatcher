@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Port Disruption Monitor · Philippines</title>
+  <meta name="description" content="Weekly check of unusual port call activity at five Philippine ports, from IMF PortWatch data.">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="viz-root">
+    <header class="page-header">
+      <h1>Port Disruption Monitor</h1>
+      <p class="lede">Is activity at these Philippine ports unusual right now, and is there a likely reason? Updated every week from free public data.</p>
+      <p class="freshness" id="freshness">Loading the latest data…</p>
+    </header>
+
+    <div class="controls" role="group" aria-label="Chart time range">
+      <span class="controls-label">Chart range</span>
+      <button type="button" data-range="104" aria-pressed="true">2 years</button>
+      <button type="button" data-range="all" aria-pressed="false">Since 2019</button>
+    </div>
+
+    <main id="ports" class="ports" aria-live="polite"></main>
+
+    <section class="about">
+      <h2>How to read this</h2>
+      <dl class="labels">
+        <div><dt><span class="badge normal"><span aria-hidden="true">●</span> Normal</span></dt>
+          <dd>This week's port calls are inside the usual range for the past 12 weeks.</dd></div>
+        <div><dt><span class="badge low"><span aria-hidden="true">▼</span> Unusual activity</span></dt>
+          <dd>The week's total calls are outside the usual range (the 12-week median ± 3 × the median absolute deviation). Unusual, not confirmed disrupted.</dd></div>
+        <div><dt><span class="badge closure"><span aria-hidden="true">■</span> Likely closure</span></dt>
+          <dd>On at least one day, calls fell to 20% or less of the usual daily level. Only judged at ports with at least 5 calls on a typical day.</dd></div>
+        <div><dt><span class="badge weather"><span aria-hidden="true">◎</span> Weather-linked</span></dt>
+          <dd>A PortWatch hazard alert listed the port, a tropical cyclone passed within 300 km, or wind gusts at the port reached 65 km/h, during the period or the day before.</dd></div>
+      </dl>
+      <h2>Limits</h2>
+      <ul>
+        <li>Port calls are <strong>estimates</strong> from satellite ship signals (AIS) and are revised as PortWatch updates them.</li>
+        <li>Data run about 4 to 11 days behind. The date of the newest data is shown above and beside every flag.</li>
+        <li>A drop in calls has many causes. A weather reason is shown only when the data support one; holidays and seasonal swings can also look unusual.</li>
+        <li>In a backtest on 2019 to 2026, the weekly flag caught 12 of 21 known events at these ports, and flags about 7 to 9 weeks a year per port.</li>
+      </ul>
+    </section>
+
+    <footer class="credits">
+      <p id="credit">Source: International Monetary Fund, <a href="https://portwatch.imf.org">PortWatch</a>. Port call data were filtered to five ports, summed by week and compared with recent weeks by this project.</p>
+      <p>Storm tracks: IBTrACS v04r01, NOAA National Centers for Environmental Information. Weather: <a href="https://open-meteo.com/">Open-Meteo.com</a> (CC BY 4.0). Non-commercial portfolio project; <a href="https://github.com/apgbulatao/portwatcher">source code</a>.</p>
+    </footer>
+    <div class="tooltip" id="tooltip" role="status" hidden></div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

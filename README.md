@@ -72,6 +72,81 @@ Check against the plan's named storms (15 Dec 2026 snapshot):
 
 Manila's other two closure days are also weather-linked: Nalgae (29 Oct 2022, 15 km) and Trami (24 Oct 2024, gusts 83 km/h). At the smaller ports most closure days still have no weather reason, which step 4's backtest will look at.
 
+## Step 4: backtest
+
+```bash
+python -m portwatch.backtest   # prints the tables and writes data/backtest/results.md and hand_review.csv
+```
+
+The full, current results are in [`data/backtest/results.md`](data/backtest/results.md); the workflow reruns them after every refresh. Summary from the 15 Dec 2026 snapshot:
+
+- **Known events:** 21 event-port pairs (12 PortWatch disruption events that list one of our ports, plus the March 2020 Luzon lockdown at Manila, Batangas City and Subic Bay). At 3 × MAD, 12 of 21 were flagged, most in the same week (0 weeks late). Goni, Molave, Vamco and Rai were caught at the ports they hit hardest. Fung-wong 2025 and Noru 2022 at Manila and Subic Bay, the September 2025 Cebu earthquake and Kammuri at Manila and Batangas City were missed.
+- **Flags per year and sensitivity:**
+
+  | Threshold | Events caught | Unusual weeks per port per year |
+  |---|---|---|
+  | 1.5 × MAD | 19 of 21 | 20 to 22 |
+  | 2 × MAD | 17 of 21 | 14 to 16 |
+  | 3 × MAD (default) | 12 of 21 | 7 to 9 |
+  | 4 × MAD | 6 of 21 | 3 to 5 |
+
+  No setting meets both goals: catching most events needs 2 × MAD, but that flags 3 times more weeks than the evaluation plan's ceiling of about 5 a year. 3 × MAD stays the default as the middle ground.
+- **Simpler rules:** given the same number of flagged weeks, a plain 12-week average (mean ± SD) caught 14 of 21 events, our median/MAD rule 12, and "same week last year" 12. **The median/MAD rule does not beat the plain average on this data.** It is kept because it is harder to throw off with one extreme week, but this is a known limit.
+- **Why weeks were flagged:** 18% of flagged weeks are weather-linked, 31% contain a public holiday and 52% have no automatic explanation. 29% of all weeks contain a holiday, so holidays explain little on their own. `hand_review.csv` lists every flagged week with an empty column for marking by hand.
+- **Stability:** between the 15 and 16 Dec 2026 snapshots (PortWatch published its weekly update in between), 1 of 413 weekly flags changed, at Manila. This fills in as weekly snapshots build up.
+
+## Step 5: store and serve
+
+```bash
+python -m portwatch.db              # builds data/portwatch.sqlite from the CSV files (not stored in git)
+uvicorn portwatch.api:app --reload  # then open http://127.0.0.1:8000/docs
+```
+
+| Endpoint | Returns |
+|---|---|
+| `GET /health` | Data date, days since then, last successful refresh |
+| `GET /api/ports` | The five ports, each with its latest week in plain language |
+| `GET /api/ports/{portid}` | One port's latest status: label, reason, counts, usual range, closure days |
+| `GET /api/ports/{portid}/weekly?since=YYYY-MM-DD` | Weekly calls, normal range, status and reason |
+| `GET /api/ports/{portid}/daily?since=YYYY-MM-DD` | Daily calls |
+| `GET /api/ports/{portid}/closures` | Likely-closure days with reasons |
+
+Example summary: "Cebu had unusually low port activity in the week to 17 Dec 2021: 21 port calls, against a usual range of 50 to 62. Calls nearly stopped on 16 Dec 2021, 17 Dec 2021, so the port was likely closed. Likely reason: PortWatch alert: RAI-21 (red alert); storm within 300 km: Rai (39 km); wind gusts up to 189 km/h."
+
+Every response that describes a port carries the IMF credit line and a note that the numbers are estimates.
+
+## Step 6: the web page
+
+The page lives in `site/` (plain HTML, CSS and JavaScript, no build step). It reads `site/data/*.json`, which `python -m portwatch.export` writes from the same functions the API uses, so it works two ways:
+
+- **Behind the API:** `uvicorn portwatch.api:app` serves the page at `/` next to `/api` and `/health`.
+- **As static files:** any static host (for example GitHub Pages) can serve `site/` as it is.
+
+To look at it locally: `python -m portwatch.export && python -m http.server -d site 8000`, then open http://127.0.0.1:8000.
+
+Each port shows a plain-language label (Normal, Unusual activity, Likely closure) with an icon, the summary sentence and reason, the counts behind it, a weekly chart (2 years or since 2019) with the usual range, flagged weeks, weather-linked rings and closure days, a hover readout, and a "Show the numbers" table. The page header shows the newest data date and an "estimates" note; the footer carries the IMF, NOAA and Open-Meteo credits. Light and dark modes follow the device setting.
+
+## Step 7: deploy
+
+Everything runs on free tiers:
+
+| Part | Where | How it updates |
+|---|---|---|
+| Weekly refresh | GitHub Actions (`refresh-data.yml`) | Downloads, flags, backtests, exports, and commits the snapshot |
+| Web page | GitHub Pages (`pages.yml`), at https://apgbulatao.github.io/portwatcher/ | Republished after every refresh on `main` and whenever `site/` changes |
+| API | Render free web service from the `Dockerfile` (`render.yaml`) | Render rebuilds the container on every commit to `main` |
+
+The container (`Dockerfile`) installs the code, builds the SQLite database and page data from the committed CSVs, and runs `uvicorn` on `$PORT` (default 8000) with a `/health` check. CI (`docker.yml`) builds it and checks `/health`, `/api/ports` and the page on every pull request.
+
+Run it yourself:
+
+```bash
+docker build -t portwatcher .
+docker run -p 8000:8000 portwatcher   # http://127.0.0.1:8000 and /docs
+```
+
+Render's free plan sleeps after 15 idle minutes, so the first API call after a quiet spell takes about a minute. The page does not depend on the API: it reads the same data as static files.
+
 ## Data and credit
 
 Source: International Monetary Fund, [PortWatch](https://portwatch.imf.org). Port calls are estimates derived from satellite ship signals (AIS), and the data here have been transformed (filtered to five ports and re-formatted). Used for non-commercial purposes under the [IMF terms](https://www.imf.org/en/about/copyright-and-terms).
