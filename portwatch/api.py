@@ -20,6 +20,7 @@ from contextlib import contextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Query
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
 from portwatch import db
@@ -30,6 +31,9 @@ app = FastAPI(
     "Flags show unusual activity, not confirmed disruption.",
     version="1.0",
 )
+
+# Read-only public data, so any site may call the API from the browser.
+app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["GET"], allow_headers=["*"])
 
 DB_PATH: Path = db.DB_PATH
 

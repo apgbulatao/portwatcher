@@ -126,6 +126,27 @@ To look at it locally: `python -m portwatch.export && python -m http.server -d s
 
 Each port shows a plain-language label (Normal, Unusual activity, Likely closure) with an icon, the summary sentence and reason, the counts behind it, a weekly chart (2 years or since 2019) with the usual range, flagged weeks, weather-linked rings and closure days, a hover readout, and a "Show the numbers" table. The page header shows the newest data date and an "estimates" note; the footer carries the IMF, NOAA and Open-Meteo credits. Light and dark modes follow the device setting.
 
+## Step 7: deploy
+
+Everything runs on free tiers:
+
+| Part | Where | How it updates |
+|---|---|---|
+| Weekly refresh | GitHub Actions (`refresh-data.yml`) | Downloads, flags, backtests, exports, and commits the snapshot |
+| Web page | GitHub Pages (`pages.yml`), at https://apgbulatao.github.io/portwatcher/ | Republished after every refresh on `main` and whenever `site/` changes |
+| API | Render free web service from the `Dockerfile` (`render.yaml`) | Render rebuilds the container on every commit to `main` |
+
+The container (`Dockerfile`) installs the code, builds the SQLite database and page data from the committed CSVs, and runs `uvicorn` on `$PORT` (default 8000) with a `/health` check. CI (`docker.yml`) builds it and checks `/health`, `/api/ports` and the page on every pull request.
+
+Run it yourself:
+
+```bash
+docker build -t portwatcher .
+docker run -p 8000:8000 portwatcher   # http://127.0.0.1:8000 and /docs
+```
+
+Render's free plan sleeps after 15 idle minutes, so the first API call after a quiet spell takes about a minute. The page does not depend on the API: it reads the same data as static files.
+
 ## Data and credit
 
 Source: International Monetary Fund, [PortWatch](https://portwatch.imf.org). Port calls are estimates derived from satellite ship signals (AIS), and the data here have been transformed (filtered to five ports and re-formatted). Used for non-commercial purposes under the [IMF terms](https://www.imf.org/en/about/copyright-and-terms).
