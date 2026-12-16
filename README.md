@@ -95,6 +95,26 @@ The full, current results are in [`data/backtest/results.md`](data/backtest/resu
 - **Why weeks were flagged:** 18% of flagged weeks are weather-linked, 31% contain a public holiday and 52% have no automatic explanation. 29% of all weeks contain a holiday, so holidays explain little on their own. `hand_review.csv` lists every flagged week with an empty column for marking by hand.
 - **Stability:** between the 15 and 16 Dec 2026 snapshots (PortWatch published its weekly update in between), 1 of 413 weekly flags changed, at Manila. This fills in as weekly snapshots build up.
 
+## Step 5: store and serve
+
+```bash
+python -m portwatch.db              # builds data/portwatch.sqlite from the CSV files (not stored in git)
+uvicorn portwatch.api:app --reload  # then open http://127.0.0.1:8000/docs
+```
+
+| Endpoint | Returns |
+|---|---|
+| `GET /health` | Data date, days since then, last successful refresh |
+| `GET /api/ports` | The five ports, each with its latest week in plain language |
+| `GET /api/ports/{portid}` | One port's latest status: label, reason, counts, usual range, closure days |
+| `GET /api/ports/{portid}/weekly?since=YYYY-MM-DD` | Weekly calls, normal range, status and reason |
+| `GET /api/ports/{portid}/daily?since=YYYY-MM-DD` | Daily calls |
+| `GET /api/ports/{portid}/closures` | Likely-closure days with reasons |
+
+Example summary: "Cebu had unusually low port activity in the week to 17 Dec 2021: 21 port calls, against a usual range of 30 to 70. Calls nearly stopped on 16 Dec 2021, 17 Dec 2021, so the port was likely closed. Likely reason: PortWatch alert: RAI-21 (red alert); storm within 300 km: Rai (39 km); wind gusts up to 189 km/h."
+
+Every response that describes a port carries the IMF credit line and a note that the numbers are estimates.
+
 ## Data and credit
 
 Source: International Monetary Fund, [PortWatch](https://portwatch.imf.org). Port calls are estimates derived from satellite ship signals (AIS), and the data here have been transformed (filtered to five ports and re-formatted). Used for non-commercial purposes under the [IMF terms](https://www.imf.org/en/about/copyright-and-terms).
