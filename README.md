@@ -93,7 +93,7 @@ The full, current results are in [`data/backtest/results.md`](data/backtest/resu
   No setting meets both goals: catching most events needs 2 × MAD, but that flags 3 times more weeks than the evaluation plan's ceiling of about 5 a year. 3 × MAD stays the default as the middle ground.
 - **Simpler rules:** given the same number of flagged weeks, a plain 12-week average (mean ± SD) caught 14 of 21 events, our median/MAD rule 12, and "same week last year" 12. **The median/MAD rule does not beat the plain average on this data.** It is kept because it is harder to throw off with one extreme week, but this is a known limit.
 - **Why weeks were flagged:** 18% of flagged weeks are weather-linked, 31% contain a public holiday and 52% have no automatic explanation. 29% of all weeks contain a holiday, so holidays explain little on their own. `hand_review.csv` lists every flagged week with an empty column for marking by hand.
-- **Stability:** needs a second weekly snapshot; it reports automatically from then on.
+- **Stability:** between the 15 and 16 Dec 2026 snapshots (PortWatch published its weekly update in between), 1 of 413 weekly flags changed, at Manila. This fills in as weekly snapshots build up.
 
 ## Data and credit
 
