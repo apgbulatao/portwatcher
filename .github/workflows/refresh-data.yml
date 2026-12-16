@@ -40,6 +40,11 @@ jobs:
       - name: Download PortWatch data
         run: python -m portwatch.fetch
 
+      - name: Download weather and event context
+        # If a context source is down, keep its last good file and still flag.
+        continue-on-error: true
+        run: python -m portwatch.context
+
       - name: Draw charts
         run: python -m portwatch.plot
 

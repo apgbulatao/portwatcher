@@ -1,1 +1,1 @@
-date,calls,baseline_median,threshold,status,flagged
+date,calls,baseline_median,threshold,status,flagged,weather_linked,reason,event,storm,storm_km,max_gust_kmh

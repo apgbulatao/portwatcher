@@ -1,4 +1,4 @@
-date,calls,baseline_median,threshold,status,flagged
-2020-11-01,5,36.0,7.2,likely closure,True
-2022-10-29,4,22.0,4.4,likely closure,True
-2024-10-24,4,23.0,4.6,likely closure,True
+date,calls,baseline_median,threshold,status,flagged,weather_linked,reason,event,storm,storm_km,max_gust_kmh
+2020-11-01,5,36.0,7.2,likely closure,True,True,PortWatch alert: GONI-20 (red alert); storm within 300 km: Goni (59 km); wind gusts up to 88 km/h,GONI-20 (red alert),Goni (59 km),59.0,87.5
+2022-10-29,4,22.0,4.4,likely closure,True,True,storm within 300 km: Nalgae (15 km); wind gusts up to 78 km/h,,Nalgae (15 km),15.0,77.8
+2024-10-24,4,23.0,4.6,likely closure,True,True,storm within 300 km: Trami (270 km); wind gusts up to 83 km/h,,Trami (270 km),270.0,82.8
