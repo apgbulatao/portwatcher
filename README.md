@@ -115,6 +115,17 @@ Example summary: "Cebu had unusually low port activity in the week to 17 Dec 202
 
 Every response that describes a port carries the IMF credit line and a note that the numbers are estimates.
 
+## Step 6: the web page
+
+The page lives in `site/` (plain HTML, CSS and JavaScript, no build step). It reads `site/data/*.json`, which `python -m portwatch.export` writes from the same functions the API uses, so it works two ways:
+
+- **Behind the API:** `uvicorn portwatch.api:app` serves the page at `/` next to `/api` and `/health`.
+- **As static files:** any static host (for example GitHub Pages) can serve `site/` as it is.
+
+To look at it locally: `python -m portwatch.export && python -m http.server -d site 8000`, then open http://127.0.0.1:8000.
+
+Each port shows a plain-language label (Normal, Unusual activity, Likely closure) with an icon, the summary sentence and reason, the counts behind it, a weekly chart (2 years or since 2019) with the usual range, flagged weeks, weather-linked rings and closure days, a hover readout, and a "Show the numbers" table. The page header shows the newest data date and an "estimates" note; the footer carries the IMF, NOAA and Open-Meteo credits. Light and dark modes follow the device setting.
+
 ## Data and credit
 
 Source: International Monetary Fund, [PortWatch](https://portwatch.imf.org). Port calls are estimates derived from satellite ship signals (AIS), and the data here have been transformed (filtered to five ports and re-formatted). Used for non-commercial purposes under the [IMF terms](https://www.imf.org/en/about/copyright-and-terms).

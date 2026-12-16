@@ -54,11 +54,14 @@ jobs:
       - name: Backtest
         run: python -m portwatch.backtest
 
+      - name: Export data for the web page
+        run: python -m portwatch.export
+
       - name: Commit snapshot
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898333+github-actions[bot]@users.noreply.github.com"
-          git add data charts
+          git add data charts site/data
           if git diff --cached --quiet; then
             echo "No data changes to commit."
             exit 0

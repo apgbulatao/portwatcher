@@ -20,6 +20,7 @@ from contextlib import contextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Query
+from fastapi.staticfiles import StaticFiles
 
 from portwatch import db
 
@@ -181,3 +182,9 @@ def get_closures(portid: str) -> dict:
                            "FROM closure_days WHERE portid = ? ORDER BY date", (portid,)).fetchall()
     return {"portid": portid,
             "closure_days": [{**dict(r), "weather_linked": bool(r["weather_linked"])} for r in rows]}
+
+
+# The web page (site/) is served at "/" after the API routes, so /api and /health win.
+SITE_DIR = Path(__file__).resolve().parent.parent / "site"
+if SITE_DIR.exists():
+    app.mount("/", StaticFiles(directory=SITE_DIR, html=True), name="site")

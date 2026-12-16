@@ -54,3 +54,9 @@ def test_describe_week_wording():
     assert api.describe_week("Cebu", week) == (
         "Cebu had unusually low port activity in the week to 17 Dec 2021: 21 port calls, "
         "against a usual range of 30 to 70.")
+
+
+def test_web_page_is_served_at_root(client):
+    page = client.get("/")
+    assert page.status_code == 200 and "Port Disruption Monitor" in page.text
+    assert client.get("/app.js").status_code == 200
