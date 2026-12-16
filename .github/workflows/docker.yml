@@ -1,0 +1,24 @@
+name: Docker image
+
+# Builds the container and checks that /health and the page answer.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - name: Build
+        run: docker build -t portwatcher .
+      - name: Run and check
+        run: |
+          docker run -d --name pw -p 8000:8000 portwatcher
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8000/health && break; sleep 1; done
+          echo
+          curl -fsS http://127.0.0.1:8000/api/ports | head -c 400; echo
+          curl -fsS http://127.0.0.1:8000/ | grep -q "Port Disruption Monitor"
+          docker logs pw
