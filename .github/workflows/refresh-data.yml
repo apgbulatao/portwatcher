@@ -51,6 +51,9 @@ jobs:
       - name: Flag unusual weeks and likely-closure days
         run: python -m portwatch.flags
 
+      - name: Backtest
+        run: python -m portwatch.backtest
+
       - name: Commit snapshot
         run: |
           git config user.name "github-actions[bot]"

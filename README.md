@@ -72,6 +72,29 @@ Check against the plan's named storms (15 Dec 2026 snapshot):
 
 Manila's other two closure days are also weather-linked: Nalgae (29 Oct 2022, 15 km) and Trami (24 Oct 2024, gusts 83 km/h). At the smaller ports most closure days still have no weather reason, which step 4's backtest will look at.
 
+## Step 4: backtest
+
+```bash
+python -m portwatch.backtest   # prints the tables and writes data/backtest/results.md and hand_review.csv
+```
+
+The full, current results are in [`data/backtest/results.md`](data/backtest/results.md); the workflow reruns them after every refresh. Summary from the 15 Dec 2026 snapshot:
+
+- **Known events:** 21 event-port pairs (12 PortWatch disruption events that list one of our ports, plus the March 2020 Luzon lockdown at Manila, Batangas City and Subic Bay). At 3 × MAD, 12 of 21 were flagged, most in the same week (0 weeks late). Goni, Molave, Vamco and Rai were caught at the ports they hit hardest. Fung-wong 2025 and Noru 2022 at Manila and Subic Bay, the September 2025 Cebu earthquake and Kammuri at Manila and Batangas City were missed.
+- **Flags per year and sensitivity:**
+
+  | Threshold | Events caught | Unusual weeks per port per year |
+  |---|---|---|
+  | 1.5 × MAD | 19 of 21 | 20 to 22 |
+  | 2 × MAD | 17 of 21 | 14 to 16 |
+  | 3 × MAD (default) | 12 of 21 | 7 to 9 |
+  | 4 × MAD | 6 of 21 | 3 to 5 |
+
+  No setting meets both goals: catching most events needs 2 × MAD, but that flags 3 times more weeks than the evaluation plan's ceiling of about 5 a year. 3 × MAD stays the default as the middle ground.
+- **Simpler rules:** given the same number of flagged weeks, a plain 12-week average (mean ± SD) caught 14 of 21 events, our median/MAD rule 12, and "same week last year" 12. **The median/MAD rule does not beat the plain average on this data.** It is kept because it is harder to throw off with one extreme week, but this is a known limit.
+- **Why weeks were flagged:** 18% of flagged weeks are weather-linked, 31% contain a public holiday and 52% have no automatic explanation. 29% of all weeks contain a holiday, so holidays explain little on their own. `hand_review.csv` lists every flagged week with an empty column for marking by hand.
+- **Stability:** needs a second weekly snapshot; it reports automatically from then on.
+
 ## Data and credit
 
 Source: International Monetary Fund, [PortWatch](https://portwatch.imf.org). Port calls are estimates derived from satellite ship signals (AIS), and the data here have been transformed (filtered to five ports and re-formatted). Used for non-commercial purposes under the [IMF terms](https://www.imf.org/en/about/copyright-and-terms).
