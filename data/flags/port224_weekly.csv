@@ -412,3 +412,4 @@ week_ending,calls,baseline_median,baseline_mad,lower,upper,status,flagged,weathe
 2026-11-20,41,47.5,6.5,28.0,67.0,normal,False,False,,,,,
 2026-11-27,45,47.5,6.5,28.0,67.0,normal,False,False,,,,,
 2026-12-04,56,46.0,5.0,31.0,61.0,normal,False,False,,,,,
+2026-12-11,48,47.5,6.5,28.0,67.0,normal,False,False,,,,,

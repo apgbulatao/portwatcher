@@ -34,24 +34,28 @@ Rule: weekly median ± 3 × MAD over 12 weeks, plus likely-closure days. An even
 
 | threshold   | weekly_recall   |   Manila |   Cebu |   Batangas City |   Davao |   Subic Bay |
 |:------------|:----------------|---------:|-------:|----------------:|--------:|------------:|
-| 1.5 x MAD   | 19/21           |     21.6 |   21.3 |            19.9 |    20.3 |        21.5 |
-| 2 x MAD     | 17/21           |     16   |   15.5 |            15.7 |    14.2 |        14.3 |
-| 3 x MAD     | 12/21           |      8.5 |    7.9 |             8.7 |     7   |         6.6 |
+| 1.5 x MAD   | 19/21           |     21.7 |   21.3 |            19.9 |    20.2 |        21.4 |
+| 2 x MAD     | 17/21           |     16   |   15.4 |            15.7 |    14.1 |        14.3 |
+| 3 x MAD     | 12/21           |      8.3 |    7.9 |             8.7 |     7   |         6.6 |
 | 4 x MAD     | 6/21            |      3.9 |    4.4 |             5.1 |     3.9 |         3.4 |
 
 ## Comparison with simpler rules (same number of flagged weeks per port)
 
 | rule                | weekly_recall   |   flags_all_ports |
 |:--------------------|:----------------|------------------:|
-| median_mad          | 12/21           |               298 |
-| plain_average       | 14/21           |               298 |
-| same_week_last_year | 12/21           |               298 |
+| median_mad          | 12/21           |               297 |
+| plain_average       | 14/21           |               297 |
+| same_week_last_year | 12/21           |               297 |
 
 ## Stability across snapshots
 
-| note                                                                   |
-|:-----------------------------------------------------------------------|
-| 1 snapshot(s) saved; stability needs at least 2 (one more weekly run). |
+| port          | from       | to         |   weeks_compared |   flags_changed |
+|:--------------|:-----------|:-----------|-----------------:|----------------:|
+| Manila        | 2026-12-15 | 2026-12-16 |              413 |               1 |
+| Cebu          | 2026-12-15 | 2026-12-16 |              413 |               0 |
+| Batangas City | 2026-12-15 | 2026-12-16 |              413 |               0 |
+| Davao         | 2026-12-15 | 2026-12-16 |              413 |               0 |
+| Subic Bay     | 2026-12-15 | 2026-12-16 |              413 |               0 |
 
 ## Why were weeks flagged? (automatic first pass)
 
@@ -62,8 +66,8 @@ Weather-linked: a PortWatch event, a storm within 300 km or gusts of 65 km/h or 
 | Batangas City | 15 (22%)         | 19 (28%)  | 33 (49%)      |      67 |
 | Cebu          | 13 (21%)         | 19 (31%)  | 29 (48%)      |      61 |
 | Davao         | 2 (4%)           | 19 (35%)  | 33 (61%)      |      54 |
-| Manila        | 11 (17%)         | 20 (31%)  | 34 (52%)      |      65 |
+| Manila        | 11 (17%)         | 20 (31%)  | 33 (52%)      |      64 |
 | Subic Bay     | 12 (24%)         | 14 (27%)  | 25 (49%)      |      51 |
-| All ports     | 53 (18%)         | 91 (31%)  | 154 (52%)     |     298 |
+| All ports     | 53 (18%)         | 91 (31%)  | 153 (52%)     |     297 |
 
 For comparison, 29% of all weeks since 2019 contain a public holiday, so a holiday in a flagged week is a lead to check by hand, not proof.
