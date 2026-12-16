@@ -111,7 +111,7 @@ uvicorn portwatch.api:app --reload  # then open http://127.0.0.1:8000/docs
 | `GET /api/ports/{portid}/daily?since=YYYY-MM-DD` | Daily calls |
 | `GET /api/ports/{portid}/closures` | Likely-closure days with reasons |
 
-Example summary: "Cebu had unusually low port activity in the week to 17 Dec 2021: 21 port calls, against a usual range of 30 to 70. Calls nearly stopped on 16 Dec 2021, 17 Dec 2021, so the port was likely closed. Likely reason: PortWatch alert: RAI-21 (red alert); storm within 300 km: Rai (39 km); wind gusts up to 189 km/h."
+Example summary: "Cebu had unusually low port activity in the week to 17 Dec 2021: 21 port calls, against a usual range of 50 to 62. Calls nearly stopped on 16 Dec 2021, 17 Dec 2021, so the port was likely closed. Likely reason: PortWatch alert: RAI-21 (red alert); storm within 300 km: Rai (39 km); wind gusts up to 189 km/h."
 
 Every response that describes a port carries the IMF credit line and a note that the numbers are estimates.
 
