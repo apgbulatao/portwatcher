@@ -401,7 +401,7 @@ week_ending,calls,baseline_median,baseline_mad,lower,upper,status,flagged,weathe
 2026-09-04,122,132.0,6.0,114.0,150.0,normal,False,False,,,,,
 2026-09-11,150,131.0,5.0,116.0,146.0,unusually high,True,True,wind gusts up to 66 km/h,,,,65.5
 2026-09-18,129,131.0,5.0,116.0,146.0,normal,False,False,,,,,
-2026-09-25,147,131.0,5.0,116.0,146.0,unusually high,True,False,,,,,37.4
+2026-09-25,146,131.0,5.0,116.0,146.0,normal,False,False,,,,,
 2026-10-02,133,131.0,5.0,116.0,146.0,normal,False,False,,,,,
 2026-10-09,147,132.0,6.0,114.0,150.0,normal,False,False,,,,,
 2026-10-16,132,132.0,7.5,109.5,154.5,normal,False,False,,,,,
@@ -410,5 +410,6 @@ week_ending,calls,baseline_median,baseline_mad,lower,upper,status,flagged,weathe
 2026-11-06,137,132.5,6.0,114.5,150.5,normal,False,False,,,,,
 2026-11-13,119,135.0,5.0,120.0,150.0,unusually low,True,False,,,,,56.2
 2026-11-20,147,135.0,7.0,114.0,156.0,normal,False,False,,,,,
-2026-11-27,131,137.5,9.0,110.5,164.5,normal,False,False,,,,,
+2026-11-27,131,137.5,8.5,112.0,163.0,normal,False,False,,,,,
 2026-12-04,134,137.5,7.5,115.0,160.0,normal,False,False,,,,,
+2026-12-11,142,135.5,4.0,123.5,147.5,normal,False,False,,,,,
