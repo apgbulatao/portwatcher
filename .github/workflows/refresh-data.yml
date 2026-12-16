@@ -67,4 +67,9 @@ jobs:
             exit 0
           fi
           git commit -m "Data refresh $(date -u +%Y-%m-%d)"
-          git push
+          # Someone may have pushed while this ran: rebase onto the branch and retry.
+          for attempt in 1 2 3; do
+            git pull --rebase origin "${GITHUB_REF_NAME}" && git push && exit 0
+            sleep $((attempt * 10))
+          done
+          exit 1
