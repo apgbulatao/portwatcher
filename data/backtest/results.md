@@ -51,11 +51,11 @@ Rule: weekly median ± 3 × MAD over 12 weeks, plus likely-closure days. An even
 
 | port          | from       | to         |   weeks_compared |   flags_changed |
 |:--------------|:-----------|:-----------|-----------------:|----------------:|
-| Manila        | 2026-12-15 | 2026-12-16 |              413 |               1 |
-| Cebu          | 2026-12-15 | 2026-12-16 |              413 |               0 |
-| Batangas City | 2026-12-15 | 2026-12-16 |              413 |               0 |
-| Davao         | 2026-12-15 | 2026-12-16 |              413 |               0 |
-| Subic Bay     | 2026-12-15 | 2026-12-16 |              413 |               0 |
+| Manila        | 2026-12-16 | 2026-12-18 |              414 |               0 |
+| Cebu          | 2026-12-16 | 2026-12-18 |              414 |               0 |
+| Batangas City | 2026-12-16 | 2026-12-18 |              414 |               0 |
+| Davao         | 2026-12-16 | 2026-12-18 |              414 |               0 |
+| Subic Bay     | 2026-12-16 | 2026-12-18 |              414 |               0 |
 
 ## Why were weeks flagged? (automatic first pass)
 
