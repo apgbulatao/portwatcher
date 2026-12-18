@@ -3,7 +3,7 @@
 # whenever main changes, including the weekly data commit, so the API stays current.
 services:
   - type: web
-    name: portwatcher-api
+    name: portwatcher
     runtime: docker
     plan: free
     region: singapore

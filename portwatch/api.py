@@ -36,6 +36,7 @@ app = FastAPI(
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["GET"], allow_headers=["*"])
 
 DB_PATH: Path = db.DB_PATH
+STALE_AFTER_DAYS = 14
 
 
 def ensure_db() -> None:
@@ -126,10 +127,13 @@ def health() -> dict:
     with connect() as con:
         m = meta(con)
     data_date = dt.date.fromisoformat(m["data_date"])
+    age = (dt.date.today() - data_date).days
     return {
-        "status": "ok",
+        # PortWatch data run 4 to 11 days behind; past STALE_AFTER_DAYS a weekly refresh was missed.
+        "status": "ok" if age <= STALE_AFTER_DAYS else "stale",
         "data_date": m["data_date"],
-        "days_since_data_date": (dt.date.today() - data_date).days,
+        "days_since_data_date": age,
+        "stale_after_days": STALE_AFTER_DAYS,
         "last_successful_refresh": m.get("snapshot_date"),
         "database_built_at": m.get("built_at"),
     }

@@ -1,0 +1,45 @@
+name: Monitor
+
+# Checks the public page and API after each refresh and every day:
+# the page loads, the API's /health answers, and the data are not stale.
+on:
+  schedule:
+    - cron: "0 1 * * *"   # daily, 09:00 Manila
+  workflow_run:
+    workflows: ["Publish page"]
+    types: [completed]
+  workflow_dispatch:
+  pull_request:
+    paths: [".github/workflows/monitor.yml"]
+
+env:
+  PAGE_URL: https://apgbulatao.github.io/portwatcher/
+  API_URL: https://portwatcher.onrender.com
+  STALE_AFTER_DAYS: 14
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Page loads and shows recent data
+        run: |
+          curl -fsS --retry 3 "$PAGE_URL" | grep -q "Port Disruption Monitor"
+          curl -fsS --retry 3 "${PAGE_URL}data/ports.json" -o ports.json
+          python3 - <<'PY'
+          import json, datetime as dt, os, sys
+          d = json.load(open("ports.json"))
+          age = (dt.date.today() - dt.date.fromisoformat(d["data_date"])).days
+          print(f"Page data date {d['data_date']} ({age} days old), {len(d['ports'])} ports")
+          sys.exit(1 if age > int(os.environ["STALE_AFTER_DAYS"]) or len(d["ports"]) != 5 else 0)
+          PY
+
+      - name: API health (Render free plan may take a minute to wake)
+        run: |
+          for i in $(seq 1 12); do
+            if curl -fsS -m 30 "$API_URL/health" -o health.json; then break; fi
+            echo "waiting for the API to wake ($i)"; sleep 15
+          done
+          cat health.json; echo
+          python3 -c "import json,sys; h=json.load(open('health.json')); sys.exit(0 if h['status']=='ok' else 1)"
+          curl -fsS -m 30 "$API_URL/api/ports" | head -c 300; echo

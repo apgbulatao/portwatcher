@@ -18,7 +18,8 @@ def client(tmp_path_factory):
 
 def test_health_reports_data_date_and_refresh(client):
     body = client.get("/health").json()
-    assert body["status"] == "ok"
+    assert body["status"] in {"ok", "stale"}
+    assert body["status"] == ("ok" if body["days_since_data_date"] <= body["stale_after_days"] else "stale")
     assert body["data_date"] and body["last_successful_refresh"]
     assert body["days_since_data_date"] >= 0
 
