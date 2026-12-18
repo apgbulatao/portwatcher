@@ -134,7 +134,7 @@ Everything runs on free tiers:
 |---|---|---|
 | Weekly refresh | GitHub Actions (`refresh-data.yml`) | Downloads, flags, backtests, exports, and commits the snapshot |
 | Web page | GitHub Pages (`pages.yml`), at https://apgbulatao.github.io/portwatcher/ | Republished after every refresh on `main` and whenever `site/` changes |
-| API | Render free web service from the `Dockerfile` (`render.yaml`) | Render rebuilds the container on every commit to `main` |
+| API | Render free web service from the `Dockerfile` (`render.yaml`), at https://portwatcher.onrender.com (docs at `/docs`) | Render rebuilds the container on every commit to `main` |
 
 The container (`Dockerfile`) installs the code, builds the SQLite database and page data from the committed CSVs, and runs `uvicorn` on `$PORT` (default 8000) with a `/health` check. CI (`docker.yml`) builds it and checks `/health`, `/api/ports` and the page on every pull request.
 
@@ -146,6 +146,13 @@ docker run -p 8000:8000 portwatcher   # http://127.0.0.1:8000 and /docs
 ```
 
 Render's free plan sleeps after 15 idle minutes, so the first API call after a quiet spell takes about a minute. The page does not depend on the API: it reads the same data as static files.
+
+## Step 8: automate and monitor
+
+- **Weekly refresh:** `refresh-data.yml` runs every Wednesday at 07:00 Manila time (Tuesday 23:00 UTC), about 9 hours after PortWatch's Tuesday update. It downloads, validates, flags, backtests and exports, then commits the dated snapshot to `main`. Pages republishes and Render redeploys from that commit.
+- **Validation and last good data:** a download that is empty, has missing fields, the wrong port, duplicate dates or negative counts is rejected. If any port fails, the run stops before committing, so the page and API keep the last good data and show its date. Context sources (events, storms, weather) keep their last good file if they fail.
+- **Health check:** `GET /health` reports the data date, how many days old it is, the last successful refresh and `"status": "stale"` once the data are more than 14 days old (a missed weekly update).
+- **Monitor:** `monitor.yml` runs daily at 09:00 Manila and after each publish. It checks that the page loads with five ports and recent data, and that the API's `/health` says `ok`. A failed run shows in the Actions tab, and GitHub emails the repo owner about failed scheduled runs.
 
 ## Data and credit
 

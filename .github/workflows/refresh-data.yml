@@ -1,9 +1,13 @@
 name: Refresh PortWatch data
 
-# Downloads the latest PortWatch daily port calls, charts them and commits the
-# dated snapshot back to the branch it ran on.
-# The weekly schedule (Wednesday morning, Manila time) is added in plan step 8.
+# Downloads the latest PortWatch daily port calls, flags them, backtests, exports
+# the page data and commits the dated snapshot back to the branch it ran on.
+# If any download or check fails, nothing is committed, so the last good data stays.
 on:
+  # Wednesdays 07:00 Manila (Tuesday 23:00 UTC), about 9 hours after PortWatch's
+  # weekly update (Tuesdays 09:00 US Eastern).
+  schedule:
+    - cron: "0 23 * * 2"
   workflow_dispatch:
   push:
     paths:
