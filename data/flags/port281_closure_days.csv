@@ -48,3 +48,4 @@ date,calls,baseline_median,threshold,status,flagged,weather_linked,reason,event,
 2026-09-06,1,5.0,1.0,likely closure,True,False,,,,,40.3
 2026-11-16,1,5.0,1.0,likely closure,True,False,,,,,47.2
 2026-11-29,1,5.0,1.0,likely closure,True,False,,,,,42.1
+2026-12-16,1,5.0,1.0,likely closure,True,False,,,,,42.5

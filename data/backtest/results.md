@@ -34,10 +34,10 @@ Rule: weekly median ± 3 × MAD over 12 weeks, plus likely-closure days. An even
 
 | threshold   | weekly_recall   |   Manila |   Cebu |   Batangas City |   Davao |   Subic Bay |
 |:------------|:----------------|---------:|-------:|----------------:|--------:|------------:|
-| 1.5 x MAD   | 19/21           |     21.7 |   21.3 |            19.9 |    20.2 |        21.4 |
-| 2 x MAD     | 17/21           |     16   |   15.4 |            15.7 |    14.1 |        14.3 |
+| 1.5 x MAD   | 19/21           |     21.6 |   21.2 |            19.8 |    20.2 |        21.5 |
+| 2 x MAD     | 17/21           |     15.9 |   15.4 |            15.7 |    14.1 |        14.4 |
 | 3 x MAD     | 12/21           |      8.3 |    7.9 |             8.7 |     7   |         6.6 |
-| 4 x MAD     | 6/21            |      3.9 |    4.4 |             5.1 |     3.9 |         3.4 |
+| 4 x MAD     | 6/21            |      3.9 |    4.4 |             5   |     3.9 |         3.4 |
 
 ## Comparison with simpler rules (same number of flagged weeks per port)
 
@@ -51,11 +51,11 @@ Rule: weekly median ± 3 × MAD over 12 weeks, plus likely-closure days. An even
 
 | port          | from       | to         |   weeks_compared |   flags_changed |
 |:--------------|:-----------|:-----------|-----------------:|----------------:|
-| Manila        | 2026-12-16 | 2026-12-18 |              414 |               0 |
-| Cebu          | 2026-12-16 | 2026-12-18 |              414 |               0 |
-| Batangas City | 2026-12-16 | 2026-12-18 |              414 |               0 |
-| Davao         | 2026-12-16 | 2026-12-18 |              414 |               0 |
-| Subic Bay     | 2026-12-16 | 2026-12-18 |              414 |               0 |
+| Manila        | 2026-12-18 | 2026-12-23 |              414 |               0 |
+| Cebu          | 2026-12-18 | 2026-12-23 |              414 |               0 |
+| Batangas City | 2026-12-18 | 2026-12-23 |              414 |               0 |
+| Davao         | 2026-12-18 | 2026-12-23 |              414 |               0 |
+| Subic Bay     | 2026-12-18 | 2026-12-23 |              414 |               0 |
 
 ## Why were weeks flagged? (automatic first pass)
 
