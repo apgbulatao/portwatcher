@@ -1,6 +1,6 @@
 port,portid,weeks_judged,unusual_weeks,low,high,unusual_weeks_per_year,no_variation_weeks,closure_days,days_too_quiet,weather_linked_weeks,weather_linked_closure_days,latest_week_ending,latest_week_status
-Manila,port694,403,64,35,29,8.3,0,3,0,11,3,2026-12-18,normal
-Cebu,port224,403,61,28,33,7.9,0,33,925,13,10,2026-12-18,normal
-Batangas City,port125,403,67,33,34,8.7,0,36,1167,15,7,2026-12-18,normal
-Davao,port281,403,54,28,26,7.0,0,50,429,2,2,2026-12-18,normal
-Subic Bay,port1232,403,51,18,33,6.6,4,0,2825,12,0,2026-12-18,normal
+Manila,port694,404,65,36,29,8.4,0,3,0,11,3,2026-12-25,unusually low
+Cebu,port224,404,61,28,33,7.9,0,33,925,13,10,2026-12-25,normal
+Batangas City,port125,404,67,33,34,8.7,0,36,1167,15,7,2026-12-25,normal
+Davao,port281,404,55,29,26,7.1,0,51,429,2,2,2026-12-25,unusually low
+Subic Bay,port1232,404,51,18,33,6.6,4,0,2832,12,0,2026-12-25,normal
